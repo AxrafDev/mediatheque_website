@@ -3,11 +3,6 @@ require_once __DIR__ . '/functions.php';
 
 
 $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
-$navItems = [
-    ['label' => 'Books', 'href' => '/books/books.php', 'page' => 'books.php'],
-    ['label' => 'Members', 'href' => '/members/members.php', 'page' => 'members.php'],
-    ['label' => 'Loans', 'href' => '/loans/loans.php', 'page' => 'loans.php'],
-];
 ?>
 
 <header class="bg-[var(--color-espresso)] text-[var(--color-cream-light)] shadow-md">
@@ -20,8 +15,6 @@ $navItems = [
         <a href="/src/members/members.php" class="self-start rounded-md px-2 py-2 font-serif text-lg transition-colors hover:text-[var(--color-gold-light)] focus:outline-none focus:ring-2 focus:ring-[var(--color-gold-light)] sm:self-auto md:px-3 md:text-xl lg:text-2xl">MEMBERS</a>
     
         </div>
-
-
         <a href="/authentication/logout.php"
            class="self-start rounded-md px-2 py-2 font-serif text-lg transition-colors hover:text-[var(--color-gold-light)] focus:outline-none focus:ring-2 focus:ring-[var(--color-gold-light)] sm:self-auto md:px-3 md:text-xl lg:text-2xl">
             Logout
