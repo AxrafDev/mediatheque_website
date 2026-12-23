@@ -9,7 +9,7 @@ function requireLogin(): void
         session_start();
     }
     if (empty($_SESSION['user_id'])) {
-        header('Location: /authentication/login.php');
+        header('Location: ../authentication/login.php');
         exit;
     }
 }

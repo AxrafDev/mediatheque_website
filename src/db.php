@@ -57,8 +57,8 @@ try {
 ////////////FETCHING ALL USERS ///////////
 
 
-$quaryBooksGet = $pdo->query('SELECT title, author, total_copies FROM books ');
-$books = $quaryBooksGet->fetchAll();
+// $quaryBooksGet = $pdo->query('SELECT title, author, total_copies FROM books ');
+// $books = $quaryBooksGet->fetchAll();
 
 // foreach ($books as $book) {
 //     echo htmlspecialchars($book['title'], ENT_QUOTES, 'UTF-8') . '<br>';

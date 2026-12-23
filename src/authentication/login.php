@@ -2,8 +2,11 @@
 session_start();              
 require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../functions.php';
-?>
-<?php 
+
+if(isset($_SESSION["user_id"])){
+        header('Location: ../books/books.php');
+        exit;
+}
 
     $error = '';
 

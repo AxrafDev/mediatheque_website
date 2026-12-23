@@ -1,7 +1,34 @@
 <?php
 require_once __DIR__ . '/../functions.php';
 requireLogin();
-require __DIR__ . '/../db.php'
+require __DIR__ . '/../db.php';
+
+
+
+$search = trim($_GET["search"] ?? "") ;
+if($search !== ""){
+    $querySearch = $pdo->prepare("SELECT * FROM books where title LIKE :title OR author LIKE :author ");
+    $querySearch->execute([
+        "title" =>"%$search%",
+        "author" =>"%$search%"
+    ]);
+}else{
+    $querySearch = $pdo->query('SELECT title, author, total_copies FROM books ');
+    }
+    
+    $books = $querySearch->fetchAll();
+
+
+
+
+
+
+
+
+
+
+
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -38,7 +65,9 @@ require __DIR__ . '/../db.php'
                     </a>
                 </div>
             </div>
-
+            <!--  -->
+            <!--  -->
+            <!--  -->
             <form action="" method="get" role="search" class="mb-5">
                 <label for="book-search" class="sr-only">Search books or authors</label>
                 <div class="flex items-center gap-3 rounded-xl border-2 border-[var(--color-gold)] bg-[var(--color-cream-light)] px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-[var(--color-gold-light)]">
@@ -68,49 +97,52 @@ require __DIR__ . '/../db.php'
                         </thead>
                         <tbody>
                             <!--  -->
-                            <?php foreach ($books as $book): ?>
-                            <!--  -->
-                            <tr class="border-t border-[var(--color-gold-light)]">
-                                <td class="px-6 py-3">
-                                    <div class="flex items-center gap-4">
-                                        <div class="flex h-16 w-12 items-center justify-center rounded border border-[var(--color-gold)] bg-[var(--color-cream)] text-xs text-[var(--color-brown)]">
-                                            Cover
+                            <?php 
+                            if(($books))
+                                
+                            foreach ($books as $book): ?>
+                                <!--  -->
+                                <tr class="border-t border-[var(--color-gold-light)]">
+                                    <td class="px-6 py-3">
+                                        <div class="flex items-center gap-4">
+                                            <div class="flex h-16 w-12 items-center justify-center rounded border border-[var(--color-gold)] bg-[var(--color-cream)] text-xs text-[var(--color-brown)]">
+                                                Cover
+                                            </div>
+                                            <span class="font-semibold"><?php echo display($book["title"]) ?></span>
                                         </div>
-                                        <span class="font-semibold"><?php echo display($book["title"]) ?></span>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-3"><?php echo display($book["author"]) ?></td>
-                                <td class="px-6 py-3">
-                                    <span class="<?php 
-                                      if($book["total_copies"] > 0){
-                                                echo "rounded-full bg-lime-200 px-5 py-1 font-semibold text-green-950";
-                                            }else {
-                                                echo "rounded-full bg-amber-300 px-5 py-1 font-semibold text-amber-950";
-                                            }
-                                    
-                                    ?>">
-                                        <!-- php     -->
-                                        <?php 
-                                            if($book["total_copies"] > 0){
+                                    </td>
+                                    <td class="px-6 py-3"><?php echo display($book["author"]) ?></td>
+                                    <td class="px-6 py-3">
+                                        <span class="<?php
+                                                        if ($book["total_copies"] > 0) {
+                                                            echo "rounded-full bg-lime-200 px-5 py-1 font-semibold text-green-950";
+                                                        } else {
+                                                            echo "rounded-full bg-amber-300 px-5 py-1 font-semibold text-amber-950";
+                                                        }
+
+                                                        ?>">
+                                            <!-- php     -->
+                                            <?php
+                                            if ($book["total_copies"] > 0) {
                                                 echo "available";
-                                            }else {
+                                            } else {
                                                 echo "unavailable";
                                             }
 
-                                        ?>
-                                    </span>
-                                </td>
-                                <td class="px-6 py-3">
-                                    <div class="flex gap-3">
-                                        <button type="button" class="rounded-lg border-2 border-[var(--color-gold)] px-4 py-1 text-[var(--color-brown)]">
-                                            Edit
-                                        </button>
-                                        <button type="button" class="rounded-lg border-2 border-red-900 px-4 py-1 text-red-900">
-                                            Delete
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
+                                            ?>
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-3">
+                                        <div class="flex gap-3">
+                                            <button type="button" class="rounded-lg border-2 border-[var(--color-gold)] px-4 py-1 text-[var(--color-brown)] transition-colors hover:bg-[var(--color-gold)] hover:text-white">
+                                                Edit
+                                            </button>
+                                            <button type="button" class="rounded-lg border-2 border-red-900 px-4 py-1 text-red-900 transition-colors hover:bg-red-900 hover:text-white">
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
 
                             <?php endforeach; ?>
                         </tbody>
