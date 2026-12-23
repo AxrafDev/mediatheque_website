@@ -95,7 +95,7 @@ INSERT INTO books (title, author, isbn, publication_year, total_copies) VALUES
 ('Sapiens',                            'Yuval Noah Harari',        '9780062316110', 2011, 3),
 ('Clean Code',                         'Robert C. Martin',         '9780132350884', 2008, 1),
 ('The Pragmatic Programmer',           'Andrew Hunt',              '9780135957059', 2019, 2),
-('Les Fleurs du mal',                  'Charles Baudelaire',       '9782070411436', 1857, 1),
+('Les Fleurs du mal',                  'Charles Baudelaire',       '9782070411436', 1857, 0),
 ('Harry Potter à l''école des sorciers','J.K. Rowling',            '9782070541270', 1997, 5);
 
 -- MEMBERS

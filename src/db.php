@@ -57,11 +57,11 @@ try {
 ////////////FETCHING ALL USERS ///////////
 
 
-// $stmt = $pdo->query('SELECT id, name, email FROM users ORDER BY name');
-// $users = $stmt->fetchAll();
+// $quaryBooksGet = $pdo->query('SELECT title, author, total_copies FROM books ');
+// $books = $quaryBooksGet->fetchAll();
 
-// foreach ($users as $user) {
-//     echo htmlspecialchars($user['name'], ENT_QUOTES, 'UTF-8') . '<br>';
+// foreach ($books as $book) {
+//     echo htmlspecialchars($book['title'], ENT_QUOTES, 'UTF-8') . '<br>';
 // }
 
 
