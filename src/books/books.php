@@ -97,10 +97,20 @@ if($search !== ""){
                         </thead>
                         <tbody>
                             <!--  -->
-                            <?php 
-                            if(($books))
-                                
-                            foreach ($books as $book): ?>
+                            <?php if ($books === false): ?>
+                                <tr>
+                                    <td colspan="4" class="px-6 py-8 text-center font-serif text-lg text-red-800" role="alert">
+                                        Unable to load the books. Please try again later.
+                                    </td>
+                                </tr>
+                            <?php elseif (empty($books)): ?>
+                                <tr>
+                                    <td colspan="4" class="px-6 py-8 text-center font-serif text-lg text-[var(--color-brown)]">
+                                        No books found.
+                                    </td>
+                                </tr>
+                            <?php else: ?>
+                            <?php foreach ($books as $book): ?>
                                 <!--  -->
                                 <tr class="border-t border-[var(--color-gold-light)]">
                                     <td class="px-6 py-3">
@@ -145,6 +155,7 @@ if($search !== ""){
                                 </tr>
 
                             <?php endforeach; ?>
+                            <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
