@@ -133,7 +133,7 @@ $books = $querySearch->fetchAll();
                                         </td>
                                         <td class="px-6 py-3">
                                             <div class="flex gap-3">
-                                                <form action="book_edit.php" method="get">
+                                                <form action="books_edit.php" method="get">
                                                     <button type="submit" name="id" value="<?php echo (int) $book["id"] ?>"
                                                         class="rounded-lg border-2 border-[var(--color-gold)] px-4 py-1 text-[var(--color-brown)] transition-colors hover:bg-[var(--color-gold)] hover:text-white">
                                                         Edit

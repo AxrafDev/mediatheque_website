@@ -153,7 +153,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <fieldset>
                         <legend class="font-serif text-2xl font-bold sm:text-3xl">Categories <span class="text-red-700">*</span></legend>
                         <p class="mb-3 font-serif text-lg italic sm:text-xl">Choose one or more categories</p>
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             <?php foreach ($allCategories as $category): ?>
                                 <label class="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-[#a18a4d] px-4 py-2 font-serif text-xl font-semibold transition hover:bg-[#f3eedc] focus-within:ring-2 focus-within:ring-[#c4a858] sm:text-2xl">
                                     <input type="checkbox" name="categories[]" value="<?= (int) $category['id'] ?>" class="size-6 accent-[#563b2c]">
