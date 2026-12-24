@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../functions.php';
 requireLogin();
 require __DIR__ . '/../db.php';
+
+
 $allCategories = $pdo->query('SELECT id, label FROM categories ORDER BY label')
     ->fetchAll(PDO::FETCH_ASSOC);
 
@@ -9,7 +11,9 @@ $queryGet = $pdo->prepare("SELECT * FROM books WHERE id = ?");
 $queryGet->execute([$_GET["id"]]);
 $book = $queryGet->fetch();
 
-
+$queryGetCategories = $pdo->prepare("SELECT category_id FROM book_categories WHERE book_id = ?");
+$queryGetCategories->execute([$_GET['id']]);
+$CategoriesChecked =$queryGetCategories->fetchAll(PDO::FETCH_COLUMN);
 
 
 
@@ -43,49 +47,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }else{
 
 
-
     try {
         // $queryInsert = 'INSERT INTO books (title, author, isbn, publication_year, total_copies) VALUES (:title,:author, :isbn, :publication_year, :total_copies)';
-        $queryUpdate = 'INSERT INTO books (title, author, isbn, publication_year, total_copies) VALUES (?,?,?,?,?)';
+        $queryUpdate = 'UPDATE books SET title = ?, author = ?, isbn = ?, publication_year = ?, total_copies = ? WHERE id = ?';
+
          $queryAddBooks = $pdo->prepare($queryUpdate);  
 
-        $queryAddBooks->execute([$title, $author, $isbn, $publication_year, $total_copies]);
+        $queryAddBooks->execute([$title, $author, $isbn, $publication_year, $total_copies,$_GET["id"]]);
 
-        $bookId = $pdo->lastInsertId(); 
+        $bookId = $_GET["id"];
         $booksCategoriesInsert = $pdo->prepare("INSERT INTO book_categories (book_id, category_id) VALUES (?, ?)");
+
+        $queryDeletCategories = "DELETE FROM book_categories WHERE book_id = ?";
+        $deleteCategory = $pdo->prepare($queryDeletCategories);
+        $deleteCategory->execute([$_GET['id']]);
+
         foreach (array_unique($categories) as $categoryId) {
             $booksCategoriesInsert->execute([$bookId, (int) $categoryId]);
         }
-
+    
         header('Location: books.php', true, 303);
         exit;
     } catch(PDOException $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        error_log($e->getMessage());
         $error = ($e->errorInfo[1] ?? null) === 1062
             ? 'A book with this ISBN already exists.'
             : 'The book could not be saved. Please try again.';
     }
 
+
+
 }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -157,7 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             <?php foreach ($allCategories as $category): ?>
                                 <label class="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-[#a18a4d] px-4 py-2 font-serif text-xl font-semibold transition hover:bg-[#f3eedc] focus-within:ring-2 focus-within:ring-[#c4a858] sm:text-2xl">
-                                    <input type="checkbox" name="categories[]" value="<?= (int) $category['id'] ?>" class="size-6 accent-[#563b2c]">
+                                    <input type="checkbox"<?=in_array($category['id'], $CategoriesChecked) ? "checked" : "";?>     name="categories[]" value="<?= (int) $category['id'] ?>" class="size-6 accent-[#563b2c]">
                                     <?= display($category['label']) ?>
                                 </label>
                             <?php endforeach; ?>
