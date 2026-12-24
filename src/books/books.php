@@ -43,15 +43,6 @@ $books = $querySearch->fetchAll();
 
 
 
-
-
-
-
-
-
-
-
-
 ?>
 <!DOCTYPE html>
 <html lang="en">
