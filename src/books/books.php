@@ -3,7 +3,31 @@ require_once __DIR__ . '/../functions.php';
 requireLogin();
 require __DIR__ . '/../db.php';
 
+$error = '';
 
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['id'])) {
+    try {
+        $queryDelete = "DELETE FROM books WHERE id = ?";
+        $delete = $pdo->prepare($queryDelete);
+        $delete->execute([$_POST['id']]);
+
+        // Reload the page with GET so the deleted book is no longer in the list.
+        header('Location: books.php', true, 303);
+        exit;
+    } catch (PDOException $e) {
+        if (($e->errorInfo[1] ?? null) === 1451) {
+            $_SESSION['delete_error'] = "You can't delete this book because it has loans.";
+        } else {
+            $_SESSION['delete_error'] = 'The book could not be deleted. Please try again.';
+        }
+
+        header('Location: books.php', true, 303);
+        exit;
+    }
+}
+
+$error = $_SESSION['delete_error'] ?? '';
+unset($_SESSION['delete_error']);
 
 $search = trim($_GET["search"] ?? "");
 if ($search !== "") {
@@ -18,6 +42,16 @@ if ($search !== "") {
 $books = $querySearch->fetchAll();
 
 
+
+
+
+
+
+
+
+
+
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -27,6 +61,7 @@ $books = $querySearch->fetchAll();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Books | Library</title>
     <link rel="stylesheet" href="../style.css">
+    <script src="main.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 
@@ -67,7 +102,10 @@ $books = $querySearch->fetchAll();
                     <input id="book-search" name="search" type="search" placeholder="Search books or authors..." class="w-full bg-transparent font-serif text-lg italic text-[var(--color-text)] outline-none placeholder:text-[var(--color-brown)] sm:text-xl">
                 </div>
             </form>
-
+            <?php if ($error): ?>
+                <p
+                    class="flex justify-center text-red-500 text-2xl"><?= display($error) ?></p>
+            <?php endif; ?>
             <div class="mb-4 flex items-center gap-5">
                 <p class="whitespace-nowrap font-serif text-lg italic text-[var(--color-text)]">Library collection</p>
                 <span aria-hidden="true" class="h-0.5 w-full bg-[var(--color-gold)]"></span>
@@ -133,16 +171,16 @@ $books = $querySearch->fetchAll();
                                         </td>
                                         <td class="px-6 py-3">
                                             <div class="flex gap-3">
-                                                <form action="book_edit.php" method="get">
+                                                <form action="books_edit.php" method="get">
                                                     <button type="submit" name="id" value="<?php echo (int) $book["id"] ?>"
                                                         class="rounded-lg border-2 border-[var(--color-gold)] px-4 py-1 text-[var(--color-brown)] transition-colors hover:bg-[var(--color-gold)] hover:text-white">
                                                         Edit
                                                     </button>
                                                 </form>
 
-                                                <form action="delete.php" method="post">
+                                                <form action="" method="post">
                                                     <button type="submit" name="id" value="<?php echo (int) $book["id"] ?>"
-                                                        class="rounded-lg border-2 border-red-900 px-4 py-1 text-red-900 transition-colors hover:bg-red-900 hover:text-white">
+                                                        class="delete rounded-lg border-2 border-red-900 px-4 py-1 text-red-900 transition-colors hover:bg-red-900 hover:text-white">
                                                         Delete
                                                     </button>
                                                 </form>
@@ -157,6 +195,7 @@ $books = $querySearch->fetchAll();
                 </div>
             </div>
         </section>
+        <script type="module" src="./main.js"></script>
     </main>
     <?php require __DIR__ . '/../footer.php'; ?>
 </body>

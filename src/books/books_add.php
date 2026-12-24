@@ -53,20 +53,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             "publication_year"=>$publication_year, 
             "total_copies"=> $total_copies,
         ]);
-
         $bookId = $pdo->lastInsertId(); 
         $booksCategoriesInsert = $pdo->prepare("INSERT INTO book_categories (book_id, category_id) VALUES (?, ?)");
         foreach (array_unique($categories) as $categoryId) {
             $booksCategoriesInsert->execute([$bookId, (int) $categoryId]);
         }
-        $pdo->commit();
         header('Location: books.php', true, 303);
         exit;
     } catch(PDOException $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        error_log($e->getMessage());
         $error = ($e->errorInfo[1] ?? null) === 1062
             ? 'A book with this ISBN already exists.'
             : 'The book could not be saved. Please try again.';
@@ -136,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
                         <div>
                             <label for="isbn" class="mb-1 block font-serif text-2xl font-bold sm:text-3xl">ISBN <span class="text-red-700">*</span></label>
-                            <input id="isbn" name="isbn" type="text"  maxlength="13" pattern="[0-9]{13}" inputmode="numeric" class="w-full rounded-xl border-2 border-[#a18a4d] bg-white px-4 py-2 font-serif text-xl outline-none transition focus:border-[#563b2c] focus:ring-2 focus:ring-[#c4a858] sm:text-2xl">
+                            <input id="isbn" name="isbn" type="text"  maxlength="13"  class="w-full rounded-xl border-2 border-[#a18a4d] bg-white px-4 py-2 font-serif text-xl outline-none transition focus:border-[#563b2c] focus:ring-2 focus:ring-[#c4a858] sm:text-2xl">
                         </div>
 
                         <div>
@@ -153,7 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <fieldset>
                         <legend class="font-serif text-2xl font-bold sm:text-3xl">Categories <span class="text-red-700">*</span></legend>
                         <p class="mb-3 font-serif text-lg italic sm:text-xl">Choose one or more categories</p>
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             <?php foreach ($allCategories as $category): ?>
                                 <label class="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-[#a18a4d] px-4 py-2 font-serif text-xl font-semibold transition hover:bg-[#f3eedc] focus-within:ring-2 focus-within:ring-[#c4a858] sm:text-2xl">
                                     <input type="checkbox" name="categories[]" value="<?= (int) $category['id'] ?>" class="size-6 accent-[#563b2c]">
