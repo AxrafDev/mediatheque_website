@@ -5,30 +5,48 @@ require __DIR__ . '/../db.php';
 
 
 try {
-    $query = 'SELECT m.first_name,m.last_name,b.title,l.loan_date,l.due_date,l.return_date FROM books as b 
-                join loans as l on l.member_id = b.id
-                join members as m on m.id = l.member_id';
+    $query = 'SELECT l.id, m.first_name, m.last_name, b.title,l.loan_date, l.due_date, l.return_date
+        FROM loans AS l
+        LEFT JOIN books AS b ON b.id = l.book_id
+        LEFT JOIN members AS m ON m.id = l.member_id
+        ORDER BY l.loan_date DESC';
 
-            
-
-
-
+    $getInfos = $pdo->prepare($query);
+    $getInfos->execute();
+    $data = $getInfos->fetchAll();
 } catch (\Throwable $th) {
     //throw $th;
 }
 
+if($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["loan_id"])){
+    $query = "UPDATE loans SET return_date = ? WHERE id = ?";
+    $update = $pdo->prepare($query);
+    $update->execute([date('Y-m-d'),$_POST["loan_id"]]);
+    header("Location: " . $_SERVER["PHP_SELF"]);
+    exit;
+}
 
 
+$querybooks = "SELECT id,title FROM  books";
+$getbooks = $pdo->prepare($querybooks);
+$getbooks->execute();
+$books = $getbooks->fetchAll();
 
 
+$querymembers = "SELECT id,first_name,last_name FROM  members";
+$getmembers = $pdo->prepare($querymembers);
+$getmembers->execute();
+$members = $getmembers->fetchAll();
 
 
-
-
-
-
-
-
+if($_SERVER["REQUEST_METHOD"] === "POST" && !empty($_POST['member_id']) && !empty($_POST['book_id'])){
+    $dueDate = (new DateTime())->modify('+14 days')->format('Y-m-d');
+    $queryAdd = "INSERT INTO loans(loan_date,due_date,member_id,book_id) VALUES (?,?,?,?)";
+    $insertLoan = $pdo->prepare($queryAdd);
+    $insertLoan->execute([date('Y-m-d'),$dueDate,$_POST["member_id"],$_POST["book_id"]]);
+    header("Location: " . $_SERVER["PHP_SELF"]);
+    exit;
+}
 
 
 ?>
@@ -46,12 +64,14 @@ try {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Loans | Library</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
+
 <body class="min-h-screen bg-[#f3edda] font-serif text-[#2c1a12]">
     <?php require __DIR__ . '/../header.php'; ?>
 
@@ -62,13 +82,19 @@ try {
                 <h1 class="text-4xl font-bold sm:text-5xl">New loan</h1>
                 <span class="hidden h-1 w-16 bg-[#b58a12] sm:block"></span>
             </div>
-
+<!--  -->
+            <!--  -->
+<!--  -->
+            <!--  -->
             <form action="" method="post" class="mx-auto max-w-5xl">
                 <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-8">
                     <label class="text-2xl font-bold">
                         Member <span class="text-red-700">*</span>
                         <select name="member_id" class="mt-2 w-full rounded-xl border-2 border-[#b58a12] bg-white px-4 py-2 font-normal">
                             <option selected disabled>Select</option>
+                            <?php foreach($members as $member): ?>
+                                <option value=<?= $member["id"] ?>><?= $member["first_name"] . $member["last_name"] ?></option>
+                            <?php endforeach; ?>
                         </select>
                     </label>
 
@@ -76,6 +102,9 @@ try {
                         Book <span class="text-red-700">*</span>
                         <select name="book_id" class="mt-2 w-full rounded-xl border-2 border-[#b58a12] bg-white px-4 py-2 font-normal">
                             <option selected disabled>Select</option>
+                            <?php foreach($books as $book): ?>
+                                <option value="<?php echo $book["id"]; ?>"><?= $book["title"]?></option>
+                            <?php endforeach; ?>
                         </select>
                     </label>
                 </div>
@@ -110,22 +139,34 @@ try {
                     </thead>
                     <tbody>
                         <!--  -->
-                    <!--  -->
                         <!--  -->
-                        <tr class="border-t-2 border-[#b58a12]">
-                            <td class="px-4 py-3">Sara Amrani</td>
-                            <td class="px-4 py-3">The Stranger</td>
-                            <td class="px-4 py-3">24/12/2026</td>
-                            <td class="px-4 py-3">07/01/2027</td>
-                            <td class="px-4 py-3">—</td>
-                            <td class="px-4 py-3"><span class="rounded-full bg-blue-200 px-4 py-1 font-bold text-blue-900">Active</span></td>
-                            <td class="px-4 py-3"><button type="button" class="rounded-lg border-2 border-[#b58a12] bg-[#3b2115] px-4 py-1 font-bold text-white transition-colors hover:bg-[#57351f]">Return</button></td>
-                        </tr>
-                      
+                        <!--  -->
+                        <?php foreach ($data as $element): ?>
+                            <tr class="border-t-2 border-[#b58a12]">
+                                <td class="px-4 py-3"><?= $element["first_name"] . $element["last_name"] ?></td>
+                                <td class="px-4 py-3"><?= $element["title"] ?></td>
+                                <td class="px-4 py-3"><?= $element["loan_date"] ?></td>
+                                <td class="px-4 py-3"><?= $element["due_date"] ?></td>
+                                <td class="px-4 py-3"><?= $element["return_date"] ? $element["return_date"] : "--------------" ?></td>
+                                <?php if ($element["return_date"]) {
+                                    echo '<td class="px-4 py-3"><span class="rounded-full bg-green-200 px-4 py-1 font-bold text-green-900">Returned</span></td>';
+                                } else {
+                                    echo '<td class="px-4 py-3"><span class="rounded-full bg-blue-200 px-4 py-1 font-bold text-blue-900">Active</span></td>';
+                                    echo '<td class="px-4 py-3">
+                                            <form method="post" action="">
+                                                <input type="hidden" name="loan_id" value="' . (int) $element['id'] . '">
+                                                <button type="submit" class="rounded-lg border-2 border-[#b58a12] bg-[#3b2115] px-4 py-1 font-bold text-white transition-colors hover:bg-[#57351f]">Return</button>
+                                            </form>
+                                           </td>';
+                                } ?>
+
+                            </tr>
+                        <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
         </section>
     </main>
 </body>
+
 </html>

@@ -7,8 +7,11 @@ require __DIR__ . '/../db.php';
 
 
 $error = '';
-$allCategories = $pdo->query('SELECT id, label FROM categories ORDER BY label')
-    ->fetchAll(PDO::FETCH_ASSOC);
+$query = "SELECT id, label FROM categories ORDER BY label ";
+$getallcategories = $pdo->prepare($query);
+$getallcategories->execute();
+
+$allCategories = $getallcategories->fetchAll();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $title = trim($_POST['title'] ?? '');

@@ -3,9 +3,11 @@ require_once __DIR__ . '/../functions.php';
 requireLogin();
 require __DIR__ . '/../db.php';
 
+$query = 'SELECT id, label FROM categories ORDER BY label';
+$getallcategories= $pdo->prepare($query);
+$getallcategories->execute();
+$allCategories =$getallcategories->fetchall();
 
-$allCategories = $pdo->query('SELECT id, label FROM categories ORDER BY label')
-    ->fetchAll(PDO::FETCH_ASSOC);
 
 $queryGet = $pdo->prepare("SELECT * FROM books WHERE id = ?");
 $queryGet->execute([$_GET["id"]]);
