@@ -10,7 +10,7 @@ export default defineConfig({
     outDir: 'src/dist',
     emptyOutDir: true,
     rollupOptions: {
-      input: 'src/main.js',
+      input: 'src/books/main.js',
       output: {
         entryFileNames: 'assets/[name].js',
         chunkFileNames: 'assets/[name].js',
