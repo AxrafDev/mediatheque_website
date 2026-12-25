@@ -7,6 +7,12 @@ require __DIR__ . '/../db.php';
 
 
 $error = '';
+$titleError = '';
+$authorError = '';
+$categoriesError = '';
+$isbnError = '';
+$publicationYearError = '';
+$copiesError = '';
 $query = "SELECT id, label FROM categories ORDER BY label ";
 $getallcategories = $pdo->prepare($query);
 $getallcategories->execute();
@@ -22,57 +28,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $total_copies = trim($_POST['total_copies'] ?? '');
 
 
-    if ($title === '') {
-        $error = 'Enter a title.';
-    } elseif ($author === '') {
-        $error = 'Enter an author.';
-    } elseif (!is_array($categories) || count($categories) === 0) {
-        $error = 'Select at least one category.';
-    } elseif (array_diff(array_map('intval', $categories), array_column($allCategories, 'id'))) {
-        $error = 'Select valid categories.';
-    } elseif (!preg_match('/^[0-9]{13}$/', $isbn)) {
-        $error = "Enter a valid ISBN";
-    } elseif (
-        filter_var($publication_year, FILTER_VALIDATE_INT) === false|| (int) $publication_year < 1400 || (int) $publication_year > 2026
-    ) {
-        $error = 'Enter a publication year between 1400 and 2026.';
-    } elseif (
-        filter_var($total_copies, FILTER_VALIDATE_INT) === false || (int) $total_copies < 0 || (int) $total_copies > 1000
-    ) {
-        $error = 'Enter a number of copies between 0 and 1000.';
-    }else{
+    $titleError = $title === '' ? 'Enter a title.' : '';
+    $authorError = $author === '' ? 'Enter an author.' : '';
 
-
-
-    try {
-        $pdo->beginTransaction();
-        $queryInsert = 'INSERT INTO books (title, author, isbn, publication_year, total_copies) VALUES (:title,:author, :isbn, :publication_year, :total_copies)';
-
-        $queryAddBooks = $pdo->prepare($queryInsert);  
-        $queryAddBooks->execute([
-            "title" =>$title,
-            "author"=>$author, 
-            "isbn"=>$isbn, 
-            "publication_year"=>$publication_year, 
-            "total_copies"=> $total_copies,
-        ]);
-        $bookId = $pdo->lastInsertId(); 
-        $booksCategoriesInsert = $pdo->prepare("INSERT INTO book_categories (book_id, category_id) VALUES (?, ?)");
-        foreach (array_unique($categories) as $categoryId) {
-            $booksCategoriesInsert->execute([$bookId, (int) $categoryId]);
-        }
-        header('Location: books.php', true, 303);
-        exit;
-    } catch(PDOException $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-        $error = ($e->errorInfo[1] ?? null) === 1062
-            ? 'A book with this ISBN already exists.'
-            : 'The book could not be saved. Please try again.';
+    if (!is_array($categories) || count($categories) === 0) {
+        $categoriesError = 'Select at least one category.';
+    } elseif (array_diff(array_map('intval', $categories), array_map('intval', array_column($allCategories, 'id')))) {
+        $categoriesError = 'Select valid categories.';
     }
 
-}
+    $isbnError = isValidIsbn13($isbn) ? '' : 'Enter a 13-digit ISBN.';
+
+    $publicationYearError = filter_var($publication_year, FILTER_VALIDATE_INT) === false
+        || (int) $publication_year < 1400
+        || (int) $publication_year > 2026
+        ? 'Enter a publication year between 1400 and 2026.'
+        : '';
+
+    $copiesError = filter_var($total_copies, FILTER_VALIDATE_INT) === false
+        || (int) $total_copies < 0
+        || (int) $total_copies > 1000
+        ? 'Enter a number of copies between 0 and 1000.'
+        : '';
+
+    if ($titleError === '' && $authorError === '' && $categoriesError === '' && $isbnError === '' && $publicationYearError === '' && $copiesError === '') {
+        try {
+            $pdo->beginTransaction();
+            $queryInsert = 'INSERT INTO books (title, author, isbn, publication_year, total_copies) VALUES (:title,:author, :isbn, :publication_year, :total_copies)';
+
+            $queryAddBooks = $pdo->prepare($queryInsert);
+            $queryAddBooks->execute([
+                "title" => $title,
+                "author" => $author,
+                "isbn" => $isbn,
+                "publication_year" => $publication_year,
+                "total_copies" => $total_copies,
+            ]);
+            $bookId = $pdo->lastInsertId();
+            $booksCategoriesInsert = $pdo->prepare("INSERT INTO book_categories (book_id, category_id) VALUES (?, ?)");
+            foreach (array_unique($categories) as $categoryId) {
+                $booksCategoriesInsert->execute([$bookId, (int) $categoryId]);
+            }
+            $pdo->commit();
+            header('Location: books.php', true, 303);
+            exit;
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if (($e->errorInfo[1] ?? null) === 1062) {
+                $isbnError = 'A book with this ISBN already exists.';
+            } else {
+                $error = 'The book could not be saved. Please try again.';
+            }
+        }
+    }
 }
 ?>
 
@@ -97,6 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Add Book | Library</title>
+    <link rel="stylesheet" href="../style.css">
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 <body class="min-h-screen bg-[#f3eedc] text-[#352218] antialiased">
@@ -118,7 +129,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
             
             <form action="" method="post" class="rounded-2xl border-2 border-[#a18a4d] bg-[#faf6e9] p-5 shadow-lg sm:p-7 md:p-9">
-                <?php if($error !== '')echo $error ; ?>
+                <?php if ($error !== ''): ?>
+                    <p class="mb-4 text-xl font-semibold text-red-700" role="alert"><?= display($error) ?></p>
+                <?php endif; ?>
                 <!--  -->
                 <!--  -->
                 <!--  -->
@@ -126,27 +139,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div>
                         <label for="title" class="mb-1 block font-serif text-2xl font-bold sm:text-3xl">Title <span class="text-red-700">*</span></label>
                         <input id="title" name="title" type="text"  class="w-full rounded-xl border-2 border-[#a18a4d] bg-white px-4 py-2 font-serif text-xl outline-none transition focus:border-[#563b2c] focus:ring-2 focus:ring-[#c4a858] sm:text-2xl">
+                        <p class="mt-1 font-serif text-lg text-red-700" role="alert"><?= display($titleError) ?></p>
                     </div>
 
                     <div>
                         <label for="author" class="mb-1 block font-serif text-2xl font-bold sm:text-3xl">Author <span class="text-red-700">*</span></label>
                         <input id="author" name="author" type="text"  class="w-full rounded-xl border-2 border-[#a18a4d] bg-white px-4 py-2 font-serif text-xl outline-none transition focus:border-[#563b2c] focus:ring-2 focus:ring-[#c4a858] sm:text-2xl">
+                        <p class="mt-1 font-serif text-lg text-red-700" role="alert"><?= display($authorError) ?></p>
                     </div>
 
                     <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
                         <div>
                             <label for="isbn" class="mb-1 block font-serif text-2xl font-bold sm:text-3xl">ISBN <span class="text-red-700">*</span></label>
                             <input id="isbn" name="isbn" type="text"  maxlength="13"  class="w-full rounded-xl border-2 border-[#a18a4d] bg-white px-4 py-2 font-serif text-xl outline-none transition focus:border-[#563b2c] focus:ring-2 focus:ring-[#c4a858] sm:text-2xl">
+                            <p class="mt-1 font-serif text-lg text-red-700" role="alert"><?= display($isbnError) ?></p>
                         </div>
 
                         <div>
                             <label for="publication_year" class="mb-1 block font-serif text-2xl font-bold sm:text-3xl">Publication year <span class="text-red-700">*</span></label>
                             <input id="publication_year" name="publication_year"  type="number"  min="1400" max="2026" class="w-full rounded-xl border-2 border-[#a18a4d] bg-white px-4 py-2 font-serif text-xl outline-none transition focus:border-[#563b2c] focus:ring-2 focus:ring-[#c4a858] sm:text-2xl">
+                            <p class="mt-1 font-serif text-lg text-red-700" role="alert"><?= display($publicationYearError) ?></p>
                         </div>
 
                         <div>
                             <label for="total_copies" class="mb-1 block font-serif text-2xl font-bold sm:text-3xl">Number of copies <span class="text-red-700">*</span></label>
                             <input id="total_copies" name="total_copies"  type="number" required min="0" max="1000" value="1" class="w-full rounded-xl border-2 border-[#a18a4d] bg-white px-4 py-2 font-serif text-xl outline-none transition focus:border-[#563b2c] focus:ring-2 focus:ring-[#c4a858] sm:text-2xl">
+                            <p class="mt-1 font-serif text-lg text-red-700" role="alert"><?= display($copiesError) ?></p>
                         </div>
                     </div>
 
@@ -161,6 +179,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 </label>
                             <?php endforeach; ?>
                         </div>
+                        <p class="mt-2 font-serif text-lg text-red-700" role="alert"><?= display($categoriesError) ?></p>
                     </fieldset>
                 </div>
 
@@ -171,5 +190,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </form>
         </section>
     </main>
+        <?php require __DIR__ . '/../footer.php'; ?>
 </body>
 </html>

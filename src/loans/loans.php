@@ -14,14 +14,43 @@ try {
     $getInfos = $pdo->prepare($query);
     $getInfos->execute();
     $data = $getInfos->fetchAll();
-} catch (\Throwable $th) {
-    //throw $th;
+} catch (PDOException $e) {
+    //////////////////////
 }
 
-if($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["loan_id"])){
-    $query = "UPDATE loans SET return_date = ? WHERE id = ?";
-    $update = $pdo->prepare($query);
-    $update->execute([date('Y-m-d'),$_POST["loan_id"]]);
+
+
+
+
+
+
+
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["loan_id"])) {
+
+       $pdo->beginTransaction();
+
+    $findLoan = $pdo->prepare(
+        'SELECT book_id FROM loans WHERE id = ? AND return_date IS NULL'
+    );
+    $findLoan->execute([$_POST['loan_id']]);
+    $loan = $findLoan->fetch();
+
+    if ($loan) {
+        $update = $pdo->prepare(
+            'UPDATE loans SET return_date = ? WHERE id = ? AND return_date IS NULL'
+        );
+        $update->execute([date('Y-m-d'), $_POST['loan_id']]);
+
+        if ($update->rowCount() === 1) {
+            $add = $pdo->prepare(
+                'UPDATE books SET total_copies = total_copies + 1 WHERE id = ?'
+            );
+            $add->execute([$loan['book_id']]);
+        }
+    }
+
+    $pdo->commit();
+
     header("Location: " . $_SERVER["PHP_SELF"]);
     exit;
 }
@@ -39,23 +68,95 @@ $getmembers->execute();
 $members = $getmembers->fetchAll();
 
 
-if($_SERVER["REQUEST_METHOD"] === "POST" && !empty($_POST['member_id']) && !empty($_POST['book_id'])){
-    $dueDate = (new DateTime())->modify('+14 days')->format('Y-m-d');
-    $queryAdd = "INSERT INTO loans(loan_date,due_date,member_id,book_id) VALUES (?,?,?,?)";
-    $insertLoan = $pdo->prepare($queryAdd);
-    $insertLoan->execute([date('Y-m-d'),$dueDate,$_POST["member_id"],$_POST["book_id"]]);
-    header("Location: " . $_SERVER["PHP_SELF"]);
-    exit;
+
+
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+$error = $_SESSION['error'] ?? '';
+unset($_SESSION['error']);   // show it only once
+
+
+
+
+
+if ($_SERVER["REQUEST_METHOD"] === "POST" && !empty($_POST['member_id']) && !empty($_POST['book_id'])) {
+    try {
+        $pdo->beginTransaction();
+
+        $update = $pdo->prepare('UPDATE books SET total_copies = total_copies - 1 WHERE id = ? AND total_copies > 0');
+        $update->execute([$_POST['book_id']]);
+
+        if ($update->rowCount() === 0) {
+            $pdo->rollBack();
+            $_SESSION['error'] = 'No copies available.';
+            header("Location: " . $_SERVER["PHP_SELF"]);
+            exit;
+        } else {
+            $dueDate = (new DateTime())->modify('+14 days')->format('Y-m-d');
+            $insertLoan = $pdo->prepare('INSERT INTO loans(loan_date,due_date,member_id,book_id) VALUES (?,?,?,?)');
+            $insertLoan->execute([date('Y-m-d'), $dueDate, $_POST['member_id'], $_POST['book_id']]);
+
+            $pdo->commit();
+            header("Location: " . $_SERVER["PHP_SELF"]);
+            exit;
+        }
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        $_SESSION['error'] = 'Unable to save the loan.';
+        header("Location: " . $_SERVER["PHP_SELF"]);
+        exit;
+    }
 }
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// if($_SERVER["REQUEST_METHOD"] === "POST" && !empty($_POST['member_id']) && !empty($_POST['book_id'])){
+//     $dueDate = (new DateTime())->modify('+14 days')->format('Y-m-d');
+//     $queryAdd = "INSERT INTO loans(loan_date,due_date,member_id,book_id) VALUES (?,?,?,?)";
+//     $insertLoan = $pdo->prepare($queryAdd);
+//     $insertLoan->execute([date('Y-m-d'),$dueDate,$_POST["member_id"],$_POST["book_id"]]);
+//     header("Location: " . $_SERVER["PHP_SELF"]);
+//     exit;
+// }
+
+
 ?>
-
-
-
-
-
-
 
 
 
@@ -69,6 +170,7 @@ if($_SERVER["REQUEST_METHOD"] === "POST" && !empty($_POST['member_id']) && !empt
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Loans | Library</title>
+    <link rel="stylesheet" href="../style.css">
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 
@@ -82,9 +184,9 @@ if($_SERVER["REQUEST_METHOD"] === "POST" && !empty($_POST['member_id']) && !empt
                 <h1 class="text-4xl font-bold sm:text-5xl">New loan</h1>
                 <span class="hidden h-1 w-16 bg-[#b58a12] sm:block"></span>
             </div>
-<!--  -->
             <!--  -->
-<!--  -->
+            <!--  -->
+            <!--  -->
             <!--  -->
             <form action="" method="post" class="mx-auto max-w-5xl">
                 <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-8">
@@ -92,8 +194,8 @@ if($_SERVER["REQUEST_METHOD"] === "POST" && !empty($_POST['member_id']) && !empt
                         Member <span class="text-red-700">*</span>
                         <select name="member_id" class="mt-2 w-full rounded-xl border-2 border-[#b58a12] bg-white px-4 py-2 font-normal">
                             <option selected disabled>Select</option>
-                            <?php foreach($members as $member): ?>
-                                <option value=<?= $member["id"] ?>><?= $member["first_name"] . $member["last_name"] ?></option>
+                            <?php foreach ($members as $member): ?>
+                                <option value="<?= display($member["id"]) ?>"><?= display($member["first_name"] . $member["last_name"]) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </label>
@@ -102,8 +204,8 @@ if($_SERVER["REQUEST_METHOD"] === "POST" && !empty($_POST['member_id']) && !empt
                         Book <span class="text-red-700">*</span>
                         <select name="book_id" class="mt-2 w-full rounded-xl border-2 border-[#b58a12] bg-white px-4 py-2 font-normal">
                             <option selected disabled>Select</option>
-                            <?php foreach($books as $book): ?>
-                                <option value="<?php echo $book["id"]; ?>"><?= $book["title"]?></option>
+                            <?php foreach ($books as $book): ?>
+                                <option value="<?= display($book["id"]) ?>"><?= display($book["title"]) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </label>
@@ -116,7 +218,11 @@ if($_SERVER["REQUEST_METHOD"] === "POST" && !empty($_POST['member_id']) && !empt
                 </div>
             </form>
         </section>
-
+        <?php if ($error !== ''): ?>
+            <p class="mt-4 text-center text-red-700" role="alert">
+                <?= display($error) ?>
+            </p>
+        <?php endif; ?>
         <section class="rounded-2xl border-2 border-[#b58a12] bg-[#faf7ea] p-4 shadow-md sm:p-6">
             <div class="mb-6 flex items-center justify-center gap-5">
                 <span class="hidden h-1 w-16 bg-[#b58a12] sm:block"></span>
@@ -143,11 +249,11 @@ if($_SERVER["REQUEST_METHOD"] === "POST" && !empty($_POST['member_id']) && !empt
                         <!--  -->
                         <?php foreach ($data as $element): ?>
                             <tr class="border-t-2 border-[#b58a12]">
-                                <td class="px-4 py-3"><?= $element["first_name"] . $element["last_name"] ?></td>
-                                <td class="px-4 py-3"><?= $element["title"] ?></td>
-                                <td class="px-4 py-3"><?= $element["loan_date"] ?></td>
-                                <td class="px-4 py-3"><?= $element["due_date"] ?></td>
-                                <td class="px-4 py-3"><?= $element["return_date"] ? $element["return_date"] : "--------------" ?></td>
+                                <td class="px-4 py-3"><?= display($element["first_name"] . $element["last_name"]) ?></td>
+                                <td class="px-4 py-3"><?= display($element["title"]) ?></td>
+                                <td class="px-4 py-3"><?= display($element["loan_date"]) ?></td>
+                                <td class="px-4 py-3"><?= display($element["due_date"]) ?></td>
+                                <td class="px-4 py-3"><?= display($element["return_date"] ? $element["return_date"] : "--------------") ?></td>
                                 <?php if ($element["return_date"]) {
                                     echo '<td class="px-4 py-3"><span class="rounded-full bg-green-200 px-4 py-1 font-bold text-green-900">Returned</span></td>';
                                 } else {
@@ -167,6 +273,7 @@ if($_SERVER["REQUEST_METHOD"] === "POST" && !empty($_POST['member_id']) && !empt
             </div>
         </section>
     </main>
+    <?php require __DIR__ . '/../footer.php'; ?>
 </body>
 
 </html>

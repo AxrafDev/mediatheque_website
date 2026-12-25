@@ -72,7 +72,7 @@ if($_SERVER["REQUEST_METHOD" ] == "POST"){
                 <p class="mt-2 font-serif text-base text-[var(--color-brown)] md:mt-3 md:text-lg lg:text-xl">Sign in to your librarian account</p>
             </header>
 
-            <form action="<?php echo $_SERVER["PHP_SELF"]; ?>" method="post" class="space-y-5 md:space-y-6">
+            <form action="<?= display($_SERVER["PHP_SELF"] ?? "") ?>" method="post" class="space-y-5 md:space-y-6">
                 <div>
                     <label for="email" class="mb-2 block font-serif text-base font-semibold text-[var(--color-espresso)] md:text-lg">Email</label>
                     <input id="email" name="email" type="email" autocomplete="username" required

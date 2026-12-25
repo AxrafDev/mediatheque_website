@@ -36,8 +36,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Select at least one category.';
     } elseif (array_diff(array_map('intval', $categories), array_column($allCategories, 'id'))) {
         $error = 'Select valid categories.';
-    } elseif (!preg_match('/^[0-9]{13}$/', $isbn)) {
-        $error = "Enter a valid ISBN";
+    } elseif (!isValidIsbn13($isbn)) {
+        $error = 'Enter a valid ISBN-13.';
     } elseif (
         filter_var($publication_year, FILTER_VALIDATE_INT) === false|| (int) $publication_year < 1400 || (int) $publication_year > 2026
     ) {
@@ -99,6 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Book | Library</title>
+    <link rel="stylesheet" href="../style.css">
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 <body class="min-h-screen bg-[#F3EDDA] font-serif text-[#2C1A12] antialiased">
@@ -120,6 +121,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
 
             <form action="" method="post" class="rounded-2xl border border-[#9E8850] bg-[#FAF7EA] p-5 shadow-sm sm:p-7 md:p-9">
+                <?php if (!empty($error)): ?>
+                    <p class="mb-4 text-center text-xl font-semibold text-red-700" role="alert"><?= display($error) ?></p>
+                <?php endif; ?>
                 <div class="space-y-5">
                     <div>
                         <label for="title" class="mb-1 block text-2xl font-bold sm:text-3xl">Title <span class="text-[#7A1F1F]">*</span></label>
@@ -169,5 +173,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </form>
         </section>
     </main>
+        <?php require __DIR__ . '/../footer.php'; ?>
 </body>
 </html>
