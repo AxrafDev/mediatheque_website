@@ -74,3 +74,8 @@ docker-compose.yml Local web, database, and phpMyAdmin services
 - Seed SQL runs automatically only when MySQL initializes an empty data directory.
 - The credentials in `docker-compose.yml` are for local development; replace them before deploying anywhere shared or public.
 - No automated test suite is currently defined in `package.json`.
+
+#Demo
+
+https://mediatheque-website.dockhosting.cloud/authentication/login.php
+
