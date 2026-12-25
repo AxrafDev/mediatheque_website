@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+:root {
+  --color-cream: #f3eedc;
+  --color-cream-light: #faf6e9;
+  --color-espresso: #2b1a12;
+  --color-brown: #563b2c;
+  --color-gold: #a18a4d;
+  --color-gold-light: #c4a858;
+  --color-text: #352218;
+}
+
+/* Tailwind CSS v4 */
+@theme inline {
+  --color-cream: var(--color-cream);
+  --color-cream-light: var(--color-cream-light);
+  --color-espresso: var(--color-espresso);
+  --color-brown: var(--color-brown);
+  --color-gold: var(--color-gold);
+  --color-gold-light: var(--color-gold-light);
+  --color-text: var(--color-text);
+}
