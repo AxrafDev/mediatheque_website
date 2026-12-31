@@ -1,10 +1,10 @@
 <?php
 
-$host = getenv('DB_HOST') ;
-$port = getenv('DB_PORT') ;
-$dbname = getenv('DB_DATABASE');
-$dbuser = getenv('DB_USERNAME') ;
-$dbpassword = getenv('DB_PASSWORD') ;
+$host = getenv('DB_HOST') ?: 'db';
+$port = getenv('DB_PORT') ?: '3306';
+$dbname = getenv('DB_DATABASE') ?: (getenv('DB_NAME') ?: 'mediatheque');
+$dbuser = getenv('DB_USERNAME') ?: (getenv('DB_USER') ?: 'user');
+$dbpassword = getenv('DB_PASSWORD') ?: 'password';
 
 $dsn = "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4";
 

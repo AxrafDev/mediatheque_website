@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../functions.php';
 requireLogin();
 require __DIR__ . '/../db.php';
-
+require_once __DIR__ . '/../classes/members.php';
 
 try {
     $query = 'SELECT l.id, m.first_name, m.last_name, b.title,l.loan_date, l.due_date, l.return_date
@@ -17,11 +17,6 @@ try {
 } catch (PDOException $e) {
     //////////////////////
 }
-
-
-
-
-
 
 
 
